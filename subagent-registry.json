@@ -1,0 +1,46 @@
+{
+  "project": "metub-live-ops",
+  "task": "MVP Live Commerce Ops (Phần 1 Đề A)",
+  "created_at": "2026-08-23",
+  "subagents": {
+    "developer": {
+      "task_id": null,
+      "role": "developer",
+      "status": "pending",
+      "round": 0,
+      "notes": "Persistent — spawn đầu BUILD"
+    },
+    "impl-reviewer": {
+      "task_id": null,
+      "role": "impl-reviewer",
+      "status": "pending",
+      "round": 0,
+      "last_result": null,
+      "notes": ""
+    },
+    "test-engineer": {
+      "task_id": null,
+      "role": "test-engineer",
+      "status": "pending",
+      "round": 0,
+      "last_result": null,
+      "notes": ""
+    },
+    "code-reviewer": {
+      "task_id": null,
+      "role": "code-reviewer",
+      "status": "pending",
+      "round": 0,
+      "last_result": null,
+      "notes": ""
+    },
+    "security-auditor": {
+      "task_id": null,
+      "role": "security-auditor",
+      "status": "pending",
+      "round": 0,
+      "last_result": null,
+      "notes": ""
+    }
+  }
+}
