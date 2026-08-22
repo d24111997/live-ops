@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { useTransition } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
+import type { Session } from '@/features/sessions/types';
 import { completeSession, updateSessionResult } from '@/features/sessions/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -30,12 +31,6 @@ interface ResultPopoverProps {
   session: Session;
   mode: 'complete' | 'edit';
   onClose: () => void;
-}
-
-interface Session {
-  id: string;
-  revenue: number;
-  orders: number;
 }
 
 export function ResultPopover({ session, mode, onClose }: ResultPopoverProps) {

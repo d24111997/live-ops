@@ -67,11 +67,13 @@ export function SessionForm({ rooms, session, onDone }: SessionFormProps) {
       setOverlaps(resultOverlaps);
       if (resultOverlaps.length > 0) {
         toast(`Đã lưu. Cảnh báo trùng lịch với ${resultOverlaps.length} phiên.`);
+        // Có overlaps → giữ form mở + hiện danh sách (không chặn lưu)
+        queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
       } else {
         toast(session ? 'Đã cập nhật phiên.' : 'Đã tạo phiên mới.');
+        queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
+        onDone?.();
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
-      onDone?.();
     },
   });
 

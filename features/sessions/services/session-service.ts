@@ -20,7 +20,7 @@ export async function fetchSessions(filter: SessionFilter = {}): Promise<Session
 
   let query = supabase
     .from('sessions')
-    .select('*, room:rooms(id, name, deleted_at), staff:profiles(id, display_name)')
+    .select('id, room_id, staff_id, date, start_time, end_time, status, revenue, orders, created_at, updated_at, room:rooms(id, name, deleted_at), staff:profiles(id, display_name)')
     .order('date', { ascending: true })
     .order('start_time', { ascending: true });
 
@@ -35,17 +35,4 @@ export async function fetchSessions(filter: SessionFilter = {}): Promise<Session
   }
 
   return (data ?? []).map((row) => normalizeSession(row as Record<string, unknown>));
-}
-
-/** Fetch session đơn lẻ (server) — dùng trong actions. */
-export async function fetchSessionById(id: string): Promise<Session | null> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('sessions')
-    .select('*, room:rooms(id, name, deleted_at), staff:profiles(id, display_name)')
-    .eq('id', id)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  return data ? normalizeSession(data as Record<string, unknown>) : null;
 }

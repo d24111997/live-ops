@@ -25,7 +25,6 @@ interface SessionsTableProps {
   rooms: Room[];
   /** Manager xem toàn team — hiện cột Staff. */
   showStaff?: boolean;
-  onOpenCreate?: () => void;
 }
 
 type RowAction = 'result' | 'edit' | null;

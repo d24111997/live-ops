@@ -48,12 +48,72 @@ create table public.sessions (
 create index idx_sessions_staff_date on public.sessions(staff_id, date);
 create index idx_sessions_room_date  on public.sessions(room_id, date);
 create index idx_sessions_status     on public.sessions(status);
+create index idx_sessions_status_date on public.sessions(status, date);
 
 -- updated_at trigger
 create or replace function public.set_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end $$;
 create trigger trg_sessions_updated_at before update on public.sessions
   for each row execute function public.set_updated_at();
+
+-- ===== Defense-in-depth: validate state machine + room ownership ở DB =====
+-- M3: chặn bypass state machine qua client (update trực tiếp bằng anon key).
+-- M4: staff chỉ được tạo/đổi session sang room thuộc cùng manager của mình.
+create or replace function public.sessions_validate() returns trigger language plpgsql as $$
+declare
+  v_room_manager uuid;
+  v_staff_manager uuid;
+  v_staff_status text;
+begin
+  -- M4: cross-check room ∈ team (insert + update)
+  if new.room_id is distinct from old.room_id or tg_op = 'INSERT' then
+    select r.manager_id into v_room_manager from public.rooms r where r.id = new.room_id;
+    select p.manager_id, p.status into v_staff_manager, v_staff_status
+      from public.profiles p where p.id = new.staff_id;
+
+    if v_room_manager is null then
+      raise exception 'Phòng không tồn tại';
+    end if;
+    if v_staff_manager is null then
+      raise exception 'Nhân viên không tồn tại';
+    end if;
+    if v_staff_status = 'disabled' then
+      raise exception 'Tài khoản nhân viên đã bị khoá';
+    end if;
+    if v_staff_manager <> v_room_manager then
+      raise exception 'Phòng không thuộc đội của nhân viên';
+    end if;
+  end if;
+
+  -- M3: state machine
+  if tg_op = 'UPDATE' and new.status is distinct from old.status then
+    if old.status = 'scheduled' and new.status not in ('live', 'cancelled') then
+      raise exception 'Chuyển trạng thái không hợp lệ: scheduled chỉ được sang live/cancelled';
+    end if;
+    if old.status = 'live' and new.status <> 'completed' then
+      raise exception 'Chuyển trạng thái không hợp lệ: live chỉ được sang completed';
+    end if;
+    if old.status in ('completed', 'cancelled') then
+      raise exception 'Chuyển trạng thái không hợp lệ: trạng thái cuối không đổi';
+    end if;
+  end if;
+
+  -- M3: revenue/orders chỉ đổi khi status cũ live (hoàn thành) hoặc completed (sửa kết quả)
+  if tg_op = 'UPDATE'
+     and (new.revenue is distinct from old.revenue or new.orders is distinct from old.orders)
+     and old.status not in ('live', 'completed') then
+    raise exception 'Kết quả chỉ nhập khi phiên LIVE hoặc sửa sau COMPLETED';
+  end if;
+
+  -- M3: completed bắt buộc có kết quả hợp lệ
+  if new.status = 'completed' and (new.revenue < 0 or new.orders < 0) then
+    raise exception 'Kết quả phiên không được âm';
+  end if;
+
+  return new;
+end $$;
+create trigger trg_sessions_validate before insert or update on public.sessions
+  for each row execute function public.sessions_validate();
 
 -- RLS enable
 alter table public.profiles enable row level security;
@@ -88,10 +148,7 @@ create policy sessions_select_team   on public.sessions for select using (
           where p.id = sessions.staff_id and p.manager_id = auth.uid())
 );
 create policy sessions_insert_own    on public.sessions for insert with check (staff_id = auth.uid());
-create policy sessions_insert_team   on public.sessions for insert with check (
-  exists (select 1 from public.profiles p
-          where p.id = sessions.staff_id and p.manager_id = auth.uid())
-);
+-- KHÔNG có sessions_insert_team: manager không tạo session (F-MGR-03 loại bỏ) — RLS enforce ở DB
 create policy sessions_update_own    on public.sessions for update
   using (staff_id = auth.uid())
   with check (staff_id = auth.uid());

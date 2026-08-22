@@ -6,5 +6,4 @@ export const queryKeys = {
     ['dashboard', filters] as const,
   rooms: () => ['rooms'] as const,
   users: () => ['users'] as const,
-  managers: () => ['managers'] as const,
 };

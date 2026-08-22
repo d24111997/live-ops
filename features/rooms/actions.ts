@@ -76,13 +76,17 @@ export async function softDeleteRoom(id: string): Promise<RoomActionState> {
 
   if (!current) return { ok: false, error: 'Không tìm thấy phòng.' };
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('rooms')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', id)
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    .select('id');
 
   if (error) return { ok: false, error: 'Không thể xoá phòng: ' + error.message };
+  if (!updated || updated.length === 0) {
+    return { ok: false, error: 'Phòng không tồn tại hoặc đã xoá.' };
+  }
 
   revalidatePath('/rooms');
   return { ok: true };

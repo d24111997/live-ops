@@ -1,7 +1,6 @@
 'use client';
 
 import { STATUS_LABEL } from '@/lib/constants';
-import { cn } from '@/lib/utils';
 import type { SessionStatus } from '@/features/sessions/types';
 
 export function StatusBadge({ status }: { status: SessionStatus }) {
@@ -20,12 +19,7 @@ export function StatusBadge({ status }: { status: SessionStatus }) {
     );
   }
   return (
-    <span
-      className={cn(
-        'inline-block border border-ink px-1.5 py-0.5 font-mono text-xs',
-        status === 'completed' ? 'text-ink' : 'text-ink',
-      )}
-    >
+    <span className="inline-block border border-ink px-1.5 py-0.5 font-mono text-xs text-ink">
       {STATUS_LABEL[status]}
     </span>
   );

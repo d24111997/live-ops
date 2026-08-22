@@ -3,7 +3,6 @@
 import { useSearchParams } from 'next/navigation';
 import { useDashboard } from '@/features/dashboard/queries';
 import { useRooms } from '@/features/rooms/queries';
-import { useSessions } from '@/features/sessions/queries';
 import { TodaySummary } from '@/features/dashboard/components/today-summary';
 import { FilterBar, type FilterStaffOption } from '@/features/dashboard/components/filter-bar';
 import { TeamSessionsTable, DashboardTableFooter } from '@/features/dashboard/components/team-sessions-table';
@@ -19,9 +18,8 @@ export function DashboardPageView() {
 
   const dashboardQuery = useDashboard(filters);
   const roomsQuery = useRooms();
-  const sessionsQuery = useSessions();
 
-  const staffs: FilterStaffOption[] = (sessionsQuery.data ?? [])
+  const staffs: FilterStaffOption[] = (dashboardQuery.data?.sessions ?? [])
     .map((s) => s.staff)
     .filter((s): s is NonNullable<typeof s> => Boolean(s))
     .filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i);
@@ -34,7 +32,7 @@ export function DashboardPageView() {
     );
   }
 
-  if (dashboardQuery.isError || roomsQuery.isError || sessionsQuery.isError) {
+  if (dashboardQuery.isError || roomsQuery.isError) {
     return (
       <div className="border border-ink p-4 font-mono text-sm text-ink">
         ✕ Không tải được dữ liệu. Vui lòng thử lại.

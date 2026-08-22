@@ -11,19 +11,19 @@
       "notes": "Persistent — spawn đầu BUILD"
     },
     "impl-reviewer": {
-      "task_id": null,
+      "task_id": "ses_fd53de3c2ffet7OfHpGhbq8zMJ",
       "role": "impl-reviewer",
-      "status": "pending",
-      "round": 0,
-      "last_result": null,
+      "status": "done",
+      "round": 2,
+      "last_result": "pass",
       "notes": ""
     },
     "test-engineer": {
-      "task_id": null,
+      "task_id": "ses_fd5334d99ffefgz56TY9t32O4N",
       "role": "test-engineer",
-      "status": "pending",
-      "round": 0,
-      "last_result": null,
+      "status": "done",
+      "round": 1,
+      "last_result": "pass",
       "notes": ""
     },
     "code-reviewer": {

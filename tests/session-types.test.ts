@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createSessionSchema,
-  normalizeSession,
-  sessionResultSchema,
-} from '@/features/sessions/types';
+import { createSessionSchema, normalizeSession, sessionResultSchema } from '@/features/sessions/types';
 
 describe('createSessionSchema', () => {
   const valid = {
@@ -31,12 +27,30 @@ describe('createSessionSchema', () => {
 
   it('từ chối time sai định dạng', () => {
     expect(createSessionSchema.safeParse({ ...valid, startTime: '14:0' }).success).toBe(false);
+    expect(createSessionSchema.safeParse({ ...valid, startTime: '25:00' }).success).toBe(false);
+  });
+
+  it('từ chối date sai định dạng', () => {
+    expect(createSessionSchema.safeParse({ ...valid, date: '23/08/2026' }).success).toBe(false);
+    expect(createSessionSchema.safeParse({ ...valid, date: '2026-8-3' }).success).toBe(false);
+  });
+
+  it('từ chối roomId không phải uuid', () => {
+    expect(createSessionSchema.safeParse({ ...valid, roomId: 'not-a-uuid' }).success).toBe(false);
   });
 });
 
 describe('sessionResultSchema', () => {
   it('chấp nhận revenue 0 và orders 0', () => {
     expect(sessionResultSchema.safeParse({ revenue: 0, orders: 0 }).success).toBe(true);
+  });
+
+  it('coerce chuỗi số thành number (RHF string input)', () => {
+    const result = sessionResultSchema.safeParse({ revenue: '15000000', orders: '96' });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data).toEqual({ revenue: 15000000, orders: 96 });
+    }
   });
 
   it('từ chối revenue âm', () => {
@@ -49,6 +63,10 @@ describe('sessionResultSchema', () => {
 
   it('từ chối orders âm', () => {
     expect(sessionResultSchema.safeParse({ revenue: 1000, orders: -3 }).success).toBe(false);
+  });
+
+  it('từ chối giá trị không phải số', () => {
+    expect(sessionResultSchema.safeParse({ revenue: 'abc', orders: 5 }).success).toBe(false);
   });
 });
 
@@ -99,5 +117,25 @@ describe('normalizeSession', () => {
       room: { id: 'r2', name: 'Phòng cũ', deleted_at: '2026-08-21T00:00:00Z' },
     });
     expect(session.room?.deleted).toBe(true);
+  });
+
+  it('không có room/staff relation thì để undefined', () => {
+    const session = normalizeSession({
+      id: 's3',
+      room_id: 'r1',
+      staff_id: 'u1',
+      date: '2026-08-23',
+      start_time: '09:00:00',
+      end_time: '10:00:00',
+      status: 'scheduled',
+      revenue: null,
+      orders: null,
+      created_at: '2026-08-20T10:00:00Z',
+      updated_at: '2026-08-20T10:00:00Z',
+    });
+    expect(session.room).toBeUndefined();
+    expect(session.staff).toBeUndefined();
+    expect(session.revenue).toBe(0);
+    expect(session.orders).toBe(0);
   });
 });
