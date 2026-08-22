@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createSessionSchema } from '@/features/sessions/types';
 import type { Session } from '@/features/sessions/types';
@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { queryKeys } from '@/lib/query-keys';
+import { OverlapWarning } from '@/features/sessions/components/overlap-warning';
 import type { RawSessionLike } from '@/features/sessions/types';
 
 type SessionFormValues = {
@@ -32,6 +33,7 @@ export function SessionForm({ rooms, session, onDone }: SessionFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
+  const [overlaps, setOverlaps] = useState<RawSessionLike[]>([]);
 
   const {
     register,
@@ -61,9 +63,10 @@ export function SessionForm({ rooms, session, onDone }: SessionFormProps) {
         toast(result.error, 'error');
         return;
       }
-      const overlaps = result.overlaps as RawSessionLike[];
-      if (overlaps.length > 0) {
-        toast(`Đã lưu. Cảnh báo trùng lịch với ${overlaps.length} phiên.`);
+      const resultOverlaps = result.overlaps as RawSessionLike[];
+      setOverlaps(resultOverlaps);
+      if (resultOverlaps.length > 0) {
+        toast(`Đã lưu. Cảnh báo trùng lịch với ${resultOverlaps.length} phiên.`);
       } else {
         toast(session ? 'Đã cập nhật phiên.' : 'Đã tạo phiên mới.');
       }
@@ -118,6 +121,7 @@ export function SessionForm({ rooms, session, onDone }: SessionFormProps) {
       <Button type="submit" disabled={isPending || activeRooms.length === 0} className="w-full">
         {isPending ? 'Đang lưu...' : session ? 'Cập nhật phiên' : 'Tạo phiên'}
       </Button>
+      {overlaps.length > 0 ? <OverlapWarning overlaps={overlaps} /> : null}
     </form>
   );
 }

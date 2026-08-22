@@ -41,8 +41,8 @@ async function computeOverlaps(input: { date: string; startTime: string; endTime
 }
 
 /**
- * F-STAFF-02: Tạo session — staff tự tạo, staff_id = user đăng nhập.
- * Trả overlaps để FE hiển thị cảnh báo (không chặn).
+ * F-STAFF-02: Tạo session — CHỈ staff tự tạo (manager không tạo session, F-MGR-03 loại bỏ).
+ * staff_id = user đăng nhập. Trả overlaps để FE hiển thị cảnh báo (không chặn).
  */
 export async function createSession(input: CreateSessionInput): Promise<SessionActionState> {
   const parsed = createSessionSchema.safeParse(input);
@@ -50,8 +50,8 @@ export async function createSession(input: CreateSessionInput): Promise<SessionA
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' };
   }
 
-  const { user } = await requireUser(['staff', 'manager']);
-  if (!user) return { ok: false, error: 'Bạn cần đăng nhập.' };
+  const { user } = await requireUser(['staff']);
+  if (!user) return { ok: false, error: 'Bạn không có quyền tạo phiên.' };
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -106,7 +106,7 @@ export async function updateSession(id: string, input: UpdateSessionInput): Prom
     return { ok: false, error: 'Chỉ phiên chưa bắt đầu mới sửa được thông tin.' };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('sessions')
     .update({
       room_id: parsed.data.roomId,
@@ -115,9 +115,13 @@ export async function updateSession(id: string, input: UpdateSessionInput): Prom
       end_time: parsed.data.endTime,
     })
     .eq('id', id)
-    .eq('status', 'scheduled');
+    .eq('status', 'scheduled')
+    .select('id');
 
   if (error) return { ok: false, error: 'Không thể cập nhật phiên: ' + error.message };
+  if (!updated || updated.length === 0) {
+    return { ok: false, error: 'Phiên đã được cập nhật, vui lòng tải lại.' };
+  }
 
   const overlaps = await computeOverlaps(
     {
@@ -281,13 +285,17 @@ export async function updateSessionResult(id: string, input: SessionResultInput)
     return { ok: false, error: 'Chỉ phiên đã hoàn thành mới sửa được kết quả.' };
   }
 
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from('sessions')
     .update({ revenue: parsed.data.revenue, orders: parsed.data.orders })
     .eq('id', id)
-    .eq('status', 'completed');
+    .eq('status', 'completed')
+    .select('id');
 
   if (error) return { ok: false, error: 'Không thể sửa kết quả: ' + error.message };
+  if (!updated || updated.length === 0) {
+    return { ok: false, error: 'Phiên đã được cập nhật, vui lòng tải lại.' };
+  }
 
   revalidatePath('/sessions');
   return { ok: true, overlaps: [] };

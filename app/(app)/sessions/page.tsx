@@ -10,7 +10,7 @@ export default async function SessionsPage() {
         title="Phiên live"
         description={user.role === 'manager' ? 'Toàn đội — thao tác được trên mọi phiên' : 'Lịch phiên live của bạn'}
       />
-      <SessionsPageView showStaff={user.role === 'manager'} />
+      <SessionsPageView showStaff={user.role === 'manager'} canCreate={user.role === 'staff'} />
     </>
   );
 }

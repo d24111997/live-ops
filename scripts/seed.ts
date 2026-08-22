@@ -104,14 +104,22 @@ async function main() {
   }
 
   // 4. Sessions: upsert theo (staff_id, date, start_time, room_id)
+  // Ngày tính theo Asia/Ho_Chi_Minh (không dùng toISOString UTC — lệch ngày 00:00-06:59 VN)
   const staff1Id = userIds.get('staff1@metub.vn')!;
   const staff2Id = userIds.get('staff2@metub.vn')!;
 
+  const toIso = (d: Date) =>
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(d);
+  const now = new Date();
   const dayMs = 24 * 60 * 60 * 1000;
-  const toIso = (d: Date) => d.toISOString().slice(0, 10);
-  const today = new Date();
-  const yesterday = new Date(today.getTime() - dayMs);
-  const future = (n: number) => new Date(today.getTime() + n * dayMs);
+  const today = now;
+  const yesterday = new Date(now.getTime() - dayMs);
+  const future = (n: number) => new Date(now.getTime() + n * dayMs);
 
   type SeedSession = {
     staffId: string;

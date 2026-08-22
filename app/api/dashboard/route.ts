@@ -3,7 +3,6 @@ import { requireApiUser } from '@/lib/api-helpers';
 import { fetchSessions } from '@/features/sessions/services/session-service';
 import { computeTodaySummary } from '@/features/dashboard/types';
 import { todayIso } from '@/lib/today';
-
 export const dynamic = 'force-dynamic';
 
 /**
