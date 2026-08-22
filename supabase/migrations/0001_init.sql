@@ -62,9 +62,11 @@ alter table public.sessions enable row level security;
 
 -- RLS policies: profiles
 create policy profiles_select_own        on public.profiles for select using (id = auth.uid());
-create policy profiles_select_admin      on public.profiles for select using (auth.jwt() ->> 'role' = 'admin');
-create policy profiles_insert_admin      on public.profiles for insert with check (auth.jwt() ->> 'role' = 'admin');
-create policy profiles_update_admin      on public.profiles for update using (auth.jwt() ->> 'role' = 'admin') with check (auth.jwt() ->> 'role' = 'admin');
+-- Lưu ý: role tuỳ chỉnh nằm ở app_metadata.role (JWT claim gốc `role` = 'authenticated'),
+-- nên mọi policy phải đọc qua auth.jwt() -> 'app_metadata' ->> 'role'
+create policy profiles_select_admin      on public.profiles for select using (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
+create policy profiles_insert_admin      on public.profiles for insert with check (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
+create policy profiles_update_admin      on public.profiles for update using (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin') with check (auth.jwt() -> 'app_metadata' ->> 'role' = 'admin');
 -- manager select profile của staff trong team mình (cần cho join tên staff + subquery RLS của sessions)
 create policy profiles_select_team_members on public.profiles for select using (manager_id = auth.uid());
 
