@@ -64,7 +64,7 @@ alter table public.sessions enable row level security;
 create policy profiles_select_own        on public.profiles for select using (id = auth.uid());
 create policy profiles_select_admin      on public.profiles for select using (auth.jwt() ->> 'role' = 'admin');
 create policy profiles_insert_admin      on public.profiles for insert with check (auth.jwt() ->> 'role' = 'admin');
-create policy profiles_update_admin      on public.profiles for update using (auth.jwt() ->> 'role' = 'admin');
+create policy profiles_update_admin      on public.profiles for update using (auth.jwt() ->> 'role' = 'admin') with check (auth.jwt() ->> 'role' = 'admin');
 -- manager select profile của staff trong team mình (cần cho join tên staff + subquery RLS của sessions)
 create policy profiles_select_team_members on public.profiles for select using (manager_id = auth.uid());
 
@@ -75,7 +75,7 @@ create policy rooms_select_staff    on public.rooms for select using (
   exists (select 1 from public.profiles p where p.id = auth.uid() and p.manager_id = rooms.manager_id and p.status = 'active')
 );
 create policy rooms_insert_manager   on public.rooms for insert with check (manager_id = auth.uid());
-create policy rooms_update_manager   on public.rooms for update using (manager_id = auth.uid());
+create policy rooms_update_manager   on public.rooms for update using (manager_id = auth.uid()) with check (manager_id = auth.uid());
 create policy rooms_delete_manager   on public.rooms for delete using (manager_id = auth.uid());
 
 -- RLS policies: sessions
@@ -90,9 +90,16 @@ create policy sessions_insert_team   on public.sessions for insert with check (
   exists (select 1 from public.profiles p
           where p.id = sessions.staff_id and p.manager_id = auth.uid())
 );
-create policy sessions_update_own    on public.sessions for update using (staff_id = auth.uid());
-create policy sessions_update_team   on public.sessions for update using (
-  exists (select 1 from public.profiles p
-          where p.id = sessions.staff_id and p.manager_id = auth.uid())
-);
+create policy sessions_update_own    on public.sessions for update
+  using (staff_id = auth.uid())
+  with check (staff_id = auth.uid());
+create policy sessions_update_team   on public.sessions for update
+  using (
+    exists (select 1 from public.profiles p
+            where p.id = sessions.staff_id and p.manager_id = auth.uid())
+  )
+  with check (
+    exists (select 1 from public.profiles p
+            where p.id = sessions.staff_id and p.manager_id = auth.uid())
+  );
 -- Không có policy delete sessions → không ai xoá session
