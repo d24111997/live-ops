@@ -1,0 +1,44 @@
+import { z } from 'zod';
+import type { AccountStatus, Role } from '@/features/auth/types';
+
+export interface UserRow {
+  id: string;
+  email: string;
+  role: Role;
+  managerId: string | null;
+  managerName: string | null;
+  displayName: string;
+  status: AccountStatus;
+}
+
+export const createUserSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Email không hợp lệ.'),
+    password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự.'),
+    role: z.enum(['admin', 'manager', 'staff']),
+    managerId: z.string().uuid().optional().or(z.literal('')),
+  })
+  .superRefine((value, ctx) => {
+    if (value.role === 'staff' && !value.managerId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Nhân viên phải chọn quản lý.',
+        path: ['managerId'],
+      });
+    }
+  });
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export function normalizeUserRow(raw: Record<string, unknown>): UserRow {
+  const managerRaw = raw.manager as Record<string, unknown> | null | undefined;
+  return {
+    id: String(raw.id),
+    email: String(raw.email ?? ''),
+    role: raw.role as Role,
+    managerId: raw.manager_id ? String(raw.manager_id) : null,
+    managerName: managerRaw?.display_name ? String(managerRaw.display_name) : null,
+    displayName: String(raw.display_name ?? ''),
+    status: raw.status as AccountStatus,
+  };
+}
