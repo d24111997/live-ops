@@ -66,7 +66,7 @@ pnpm build        # 4. Build
 1. **Long-running processes:** lệnh chặn terminal (dev server) chạy nền: `pnpm dev > dev.log 2>&1 &`.
 2. **File Modification:** file lớn — dùng block-replacement (diff / search-replace), không overwrite toàn bộ.
 3. **Database thay đổi:** sửa `supabase/migrations/0001_init.sql` + cung cấp SQL block cho user paste vào Supabase SQL Editor (KHÔNG tự chạy migration qua code).
-4. **Artifacts:** KHÔNG xoá `discuss/`, `session1/`, `docs/handover/`, `docs/` — tài liệu session. Update `DOCS_INDEX.md` khi thêm docs mới.
+4. **Artifacts:** KHÔNG xoá `docs/discuss/`, `docs/session1/`, `docs/handover/`, `docs/` — tài liệu session. Update `DOCS_INDEX.md` khi thêm docs mới.
 5. **Supabase notes:**
    - Role đọc từ `app_metadata.role` (⚠️ không phải claim `role` gốc = 'authenticated').
    - KHÔNG self-join bảng qua PostgREST (lỗi 500) — query riêng + map bằng Map.

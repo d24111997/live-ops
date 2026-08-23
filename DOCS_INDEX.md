@@ -39,17 +39,17 @@
 |------|----------|-------------|
 | `HANDOVER_1_2026-08-23.md` | Tổng quan session đầu: mọi thứ đã làm, key decisions, issues, backlog, files changed | **Bắt đầu session mới** |
 
-## 6. Docs phi session (artifacts workflow) — nằm ngoài docs/
+## 6. Docs phi session (artifacts workflow) — nằm trong docs/
 
 | File | Nội dung | Đọc khi nào |
 |------|----------|-------------|
-| `discuss/discuss-1.md` | Quyết định product gốc (3 roles, data model, workflow, out-of-scope) | Cần trace quyết định product |
-| `discuss/discuss-2.md` | Toàn bộ quyết định kiến trúc (Supabase, RLS, state model, routing, design) | Cần trace quyết định kiến trúc |
-| `discuss/discuss-3.md` | Feature list cuối + traceability (source of truth scope) | Cần biết scope chính xác |
-| `session1/plan-context.md` | Confirmed decisions + boundaries (input cho planner) | Trước khi đổi plan |
-| `session1/plan.md` | Implementation plan 7 slices (ACs, file mapping, logic chi tiết) | Cần hiểu thiết kế chi tiết |
-| `session1/impl-review-*.md`, `code-review-*.md`, `security-audit-*.md`, `test-coverage-1.md` | Kết quả review từng vòng | Cần biết vấn đề đã fix/đang tồn đọng |
-| `session1/subagent-registry.json` | Task_id tracking subagents | Resume subagent |
+| `docs/discuss/discuss-1.md` | Quyết định product gốc (3 roles, data model, workflow, out-of-scope) | Cần trace quyết định product |
+| `docs/discuss/discuss-2.md` | Toàn bộ quyết định kiến trúc (Supabase, RLS, state model, routing, design) | Cần trace quyết định kiến trúc |
+| `docs/discuss/discuss-3.md` | Feature list cuối + traceability (source of truth scope) | Cần biết scope chính xác |
+| `docs/session1/plan-context.md` | Confirmed decisions + boundaries (input cho planner) | Trước khi đổi plan |
+| `docs/session1/plan.md` | Implementation plan 7 slices (ACs, file mapping, logic chi tiết) | Cần hiểu thiết kế chi tiết |
+| `docs/session1/impl-review-*.md`, `code-review-*.md`, `security-audit-*.md`, `test-coverage-1.md` | Kết quả review từng vòng | Cần biết vấn đề đã fix/đang tồn đọng |
+| `docs/session1/subagent-registry.json` | Task_id tracking subagents | Resume subagent |
 
 ---
 
