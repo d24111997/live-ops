@@ -90,7 +90,7 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
         {errors.email ? <p className="mt-1 font-mono text-xs text-ink">{errors.email.message}</p> : null}
       </div>
       <div>
-        <label className="mb-1 block font-mono text-xs font-semibold text-ink">Tên hiển thị</label>
+        <label className="mb-1 block font-mono text-xs font-semibold text-ink">Tên</label>
         <Input placeholder="VD: Nguyễn Văn A" {...register('displayName')} />
         {errors.displayName ? <p className="mt-1 font-mono text-xs text-ink">{errors.displayName.message}</p> : null}
       </div>
@@ -109,7 +109,7 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
       </div>
       {role === 'staff' ? (
         <div>
-          <label className="mb-1 block font-mono text-xs font-semibold text-ink">Quản lý chủ quản</label>
+          <label className="mb-1 block font-mono text-xs font-semibold text-ink">Quản lý</label>
           <Select {...register('managerId')}>
             <option value="">— Chọn quản lý —</option>
             {managers.map((m) => (

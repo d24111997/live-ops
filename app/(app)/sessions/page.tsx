@@ -8,7 +8,7 @@ export default async function SessionsPage() {
     <>
       <PageHeader
         title="Phiên live"
-        description={user.role === 'manager' ? 'Toàn đội — thao tác được trên mọi phiên' : 'Lịch phiên live của bạn'}
+        description={user.role === 'manager' ? 'Toàn đội — thao tác được trên mọi phiên' : 'Phiên live của bạn'}
       />
       <SessionsPageView showStaff={user.role === 'manager'} canCreate={user.role === 'staff'} />
     </>
