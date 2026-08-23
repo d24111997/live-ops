@@ -19,6 +19,13 @@ export async function GET() {
     const supabase = await createSupabaseServerClient();
     let query = supabase.from('rooms').select('*').order('created_at', { ascending: true });
 
+    // Manager: CHỈ room mình sở hữu (trang quản lý phòng CRUD).
+    // Policy rooms_select_manager đã mở rộng để join hiển thị tên phòng (session team),
+    // nên phải filter manager_id = uid ở đây để không lộ room của manager khác.
+    if (user.role === 'manager') {
+      query = query.eq('manager_id', user.id);
+    }
+
     if (user.role === 'staff') {
       // Staff chỉ chọn room active khi tạo session
       query = query.is('deleted_at', null);
