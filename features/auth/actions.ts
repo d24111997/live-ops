@@ -38,6 +38,18 @@ export async function loginAction(input: {
     return { ok: false, error: 'Tài khoản chưa được phân quyền.' };
   }
 
+  // Chặn disabled ngay tại login (thay vì để layout redirect).
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('status')
+    .eq('id', data.user.id)
+    .maybeSingle();
+
+  if (!profile || profile.status === 'disabled') {
+    await supabase.auth.signOut();
+    return { ok: false, error: 'Tài khoản đã bị khoá. Liên hệ quản trị viên.' };
+  }
+
   redirect(ROLE_HOME[role]);
 }
 

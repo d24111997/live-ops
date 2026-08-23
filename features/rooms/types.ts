@@ -9,6 +9,9 @@ export interface Room {
   createdAt: string;
 }
 
+/** Validate id room ở boundary action. */
+export const roomIdSchema = z.string().uuid('ID phòng không hợp lệ.');
+
 export const createRoomSchema = z.object({
   name: z.string().trim().min(1, 'Tên phòng không được để trống.').max(100, 'Tên phòng tối đa 100 ký tự.'),
 });

@@ -34,6 +34,9 @@ export interface Session {
 const TIME_REGEX = /^\d{2}:\d{2}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Validate id session ở boundary action. */
+export const sessionIdSchema = z.string().uuid('ID phiên không hợp lệ.');
+
 /** Schema tạo session (staff tự tạo, staffId từ user đăng nhập). */
 export const createSessionSchema = z
   .object({

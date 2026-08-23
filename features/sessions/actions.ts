@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import type { SessionStatus, SessionResultInput, CreateSessionInput, UpdateSessionInput, RawSessionLike } from '@/features/sessions/types';
-import { createSessionSchema, sessionResultSchema, updateSessionSchema } from '@/features/sessions/types';
+import { createSessionSchema, sessionIdSchema, sessionResultSchema, updateSessionSchema } from '@/features/sessions/types';
 import { requireUser } from '@/features/auth/lib/guards';
 import { findOverlappingSessions } from '@/features/sessions/lib/overlap';
 import { assertTransition, canEditInfo, canEditResult } from '@/features/sessions/lib/state-machine';
@@ -86,6 +86,9 @@ export async function createSession(input: CreateSessionInput): Promise<SessionA
  * F-STAFF-07: Cập nhật thông tin session — chỉ SCHEDULED, của mình (RLS).
  */
 export async function updateSession(id: string, input: UpdateSessionInput): Promise<SessionActionState> {
+  if (!sessionIdSchema.safeParse(id).success) {
+    return { ok: false, error: 'ID phiên không hợp lệ.' };
+  }
   const parsed = updateSessionSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' };
@@ -142,6 +145,9 @@ export async function updateSession(id: string, input: UpdateSessionInput): Prom
  * F-STAFF-03: Start — SCHEDULED → LIVE. Update có điều kiện state chống race.
  */
 export async function startSession(id: string): Promise<SessionActionState> {
+  if (!sessionIdSchema.safeParse(id).success) {
+    return { ok: false, error: 'ID phiên không hợp lệ.' };
+  }
   const { user } = await requireUser(['staff', 'manager']);
   if (!user) return { ok: false, error: 'Bạn cần đăng nhập.' };
 
@@ -180,6 +186,9 @@ export async function startSession(id: string): Promise<SessionActionState> {
  * F-STAFF-04: Complete — LIVE → COMPLETED + lưu revenue/orders (bắt buộc ≥ 0).
  */
 export async function completeSession(id: string, input: SessionResultInput): Promise<SessionActionState> {
+  if (!sessionIdSchema.safeParse(id).success) {
+    return { ok: false, error: 'ID phiên không hợp lệ.' };
+  }
   const parsed = sessionResultSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' };
@@ -227,6 +236,9 @@ export async function completeSession(id: string, input: SessionResultInput): Pr
  * F-STAFF-06: Cancel — SCHEDULED → CANCELLED (không xoá).
  */
 export async function cancelSession(id: string): Promise<SessionActionState> {
+  if (!sessionIdSchema.safeParse(id).success) {
+    return { ok: false, error: 'ID phiên không hợp lệ.' };
+  }
   const { user } = await requireUser(['staff', 'manager']);
   if (!user) return { ok: false, error: 'Bạn cần đăng nhập.' };
 
@@ -265,6 +277,9 @@ export async function cancelSession(id: string): Promise<SessionActionState> {
  * F-STAFF-05: Sửa kết quả — chỉ COMPLETED, không đổi status.
  */
 export async function updateSessionResult(id: string, input: SessionResultInput): Promise<SessionActionState> {
+  if (!sessionIdSchema.safeParse(id).success) {
+    return { ok: false, error: 'ID phiên không hợp lệ.' };
+  }
   const parsed = sessionResultSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' };

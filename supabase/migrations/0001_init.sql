@@ -65,20 +65,23 @@ declare
   v_staff_manager uuid;
   v_staff_status text;
 begin
+  -- Check staff tồn tại + active cho MỌI INSERT/UPDATE (không chỉ khi đổi room)
+  select p.manager_id, p.status into v_staff_manager, v_staff_status
+    from public.profiles p where p.id = new.staff_id;
+
+  if v_staff_manager is null then
+    raise exception 'Nhân viên không tồn tại';
+  end if;
+  if v_staff_status = 'disabled' then
+    raise exception 'Tài khoản nhân viên đã bị khoá';
+  end if;
+
   -- M4: cross-check room ∈ team (insert + update)
   if new.room_id is distinct from old.room_id or tg_op = 'INSERT' then
     select r.manager_id into v_room_manager from public.rooms r where r.id = new.room_id;
-    select p.manager_id, p.status into v_staff_manager, v_staff_status
-      from public.profiles p where p.id = new.staff_id;
 
     if v_room_manager is null then
       raise exception 'Phòng không tồn tại';
-    end if;
-    if v_staff_manager is null then
-      raise exception 'Nhân viên không tồn tại';
-    end if;
-    if v_staff_status = 'disabled' then
-      raise exception 'Tài khoản nhân viên đã bị khoá';
     end if;
     if v_staff_manager <> v_room_manager then
       raise exception 'Phòng không thuộc đội của nhân viên';
