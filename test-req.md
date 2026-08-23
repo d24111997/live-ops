@@ -65,7 +65,8 @@ Bạn được giao 4 việc dưới đây cùng lúc, và chỉ có một mình
 - **C.** Một việc audit tài khoản email rác để chuẩn bị gia hạn, có deadline cứng tháng sau, ảnh hưởng chi phí.
 - **D.** Một công cụ AI giảm tải cho đội sáng tạo đang làm tay chân rất khổ, chưa code.
 
-Viết ngắn (nửa trang): bạn làm theo thứ tự nào, và vì sao? Có việc nào bạn sẽ đề xuất giao cho người khác hoặc hoãn lại không? Chúng tôi không có đáp án đúng — chúng tôi đánh giá cách bạn lập luận và bảo vệ quyết định.
+Viết ngắn (nửa trang): bạn làm theo thứ tự nào, và vì sao? Có việc nào bạn sẽ đề xuất giao cho người khác hoặc hoãn lại không? 
+Chúng tôi không có đáp án đúng — chúng tôi đánh giá cách bạn lập luận và bảo vệ quyết định.
 
 ## Phần 4 — Ghi chú về cách bạn dùng AI
 
