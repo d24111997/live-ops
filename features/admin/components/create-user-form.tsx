@@ -17,6 +17,7 @@ import type { UserRow } from '@/features/admin/types';
 type CreateUserFormValues = {
   email: string;
   password: string;
+  displayName: string;
   role: 'admin' | 'manager' | 'staff';
   managerId: string;
 };
@@ -25,6 +26,7 @@ const createUserFormSchema = z
   .object({
     email: z.string().trim().toLowerCase().email('Email không hợp lệ.'),
     password: z.string().min(6, 'Mật khẩu tối thiểu 6 ký tự.'),
+    displayName: z.string().trim().min(1, 'Tên hiển thị không được để trống.').max(100, 'Tên hiển thị tối đa 100 ký tự.'),
     role: z.enum(['admin', 'manager', 'staff']),
     managerId: z.string(),
   })
@@ -51,7 +53,7 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
     formState: { errors },
   } = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserFormSchema),
-    defaultValues: { email: '', password: '', role: 'staff', managerId: '' },
+    defaultValues: { email: '', password: '', displayName: '', role: 'staff', managerId: '' },
   });
 
   const role = watch('role');
@@ -61,6 +63,7 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
       createUserAction({
         email: values.email,
         password: values.password,
+        displayName: values.displayName,
         role: values.role,
         managerId: values.role === 'staff' ? values.managerId : undefined,
       }),
@@ -85,6 +88,11 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
         <label className="mb-1 block font-mono text-xs font-semibold text-ink">Email</label>
         <Input type="email" placeholder="email@metub.vn" {...register('email')} />
         {errors.email ? <p className="mt-1 font-mono text-xs text-ink">{errors.email.message}</p> : null}
+      </div>
+      <div>
+        <label className="mb-1 block font-mono text-xs font-semibold text-ink">Tên hiển thị</label>
+        <Input placeholder="VD: Nguyễn Văn A" {...register('displayName')} />
+        {errors.displayName ? <p className="mt-1 font-mono text-xs text-ink">{errors.displayName.message}</p> : null}
       </div>
       <div>
         <label className="mb-1 block font-mono text-xs font-semibold text-ink">Mật khẩu</label>

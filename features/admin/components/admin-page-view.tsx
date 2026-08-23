@@ -16,7 +16,12 @@ export function AdminPageView() {
         <CreateUserForm managers={managers} />
       </div>
       <div>
-        <UsersTable users={users} isLoading={usersQuery.isLoading} isError={usersQuery.isError} />
+        <UsersTable
+          users={users}
+          isLoading={usersQuery.isLoading}
+          isError={usersQuery.isError}
+          managers={managers}
+        />
       </div>
     </div>
   );

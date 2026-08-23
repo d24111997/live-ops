@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { createUserSchema } from '@/features/admin/types';
+import { createUserSchema, updateUserSchema } from '@/features/admin/types';
+import type { UpdateUserInput } from '@/features/admin/types';
 import type { AccountStatus } from '@/features/auth/types';
 import { requireUser } from '@/features/auth/lib/guards';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -23,6 +24,7 @@ const setStatusSchema = z.object({
 export async function createUserAction(input: {
   email: string;
   password: string;
+  displayName: string;
   role: 'admin' | 'manager' | 'staff';
   managerId?: string;
 }): Promise<AdminActionState> {
@@ -54,7 +56,7 @@ export async function createUserAction(input: {
     password: parsed.data.password,
     email_confirm: true,
     app_metadata: { role: parsed.data.role },
-    user_metadata: { display_name: parsed.data.role === 'staff' ? 'Nhân viên mới' : parsed.data.role === 'manager' ? 'Quản lý mới' : 'Admin mới' },
+    user_metadata: { display_name: parsed.data.displayName },
   });
 
   if (createError) {
@@ -68,7 +70,7 @@ export async function createUserAction(input: {
     id: createdUser.user.id,
     role: parsed.data.role,
     manager_id: managerId,
-    display_name: parsed.data.role === 'staff' ? 'Nhân viên mới' : parsed.data.role === 'manager' ? 'Quản lý mới' : 'Admin mới',
+    display_name: parsed.data.displayName,
     status: 'active',
   });
 
@@ -107,6 +109,91 @@ export async function setUserStatusAction(input: {
   if (error) return { ok: false, error: 'Không thể cập nhật trạng thái: ' + error.message };
   if (!updated || updated.length === 0) {
     return { ok: false, error: 'Không tìm thấy tài khoản.' };
+  }
+
+  revalidatePath('/admin');
+  return { ok: true };
+}
+
+/**
+ * F-ADMIN-04: Cập nhật account — tên hiển thị (mọi role), chuyển manager (staff),
+ * reset password (mọi role). KHÔNG đổi email/role.
+ * Thứ tự: profile trước (fail → chưa đụng auth); auth sau (fail → profile đã đổi, chấp nhận).
+ */
+export async function updateUserAction(input: UpdateUserInput): Promise<AdminActionState> {
+  const parsed = updateUserSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Dữ liệu không hợp lệ.' };
+  }
+
+  const { user } = await requireUser(['admin']);
+  if (!user) return { ok: false, error: 'Bạn không có quyền cập nhật tài khoản.' };
+
+  const admin = createAdminClient();
+
+  // Fetch profile hiện tại của user cần sửa (biết role để xử lý managerId đúng).
+  const { data: targetProfile, error: profileFetchError } = await admin
+    .from('profiles')
+    .select('id, role, manager_id')
+    .eq('id', parsed.data.userId)
+    .maybeSingle();
+
+  if (profileFetchError) {
+    return { ok: false, error: 'Không thể tải thông tin tài khoản: ' + profileFetchError.message };
+  }
+  if (!targetProfile) {
+    return { ok: false, error: 'Không tìm thấy tài khoản.' };
+  }
+
+  // Staff: managerId bắt buộc hợp lệ (role='manager' AND status='active') — tương tự createUserAction.
+  let managerId: string | null | undefined;
+  if (targetProfile.role === 'staff') {
+    if (parsed.data.managerId) {
+      const { data: managerProfile } = await admin
+        .from('profiles')
+        .select('role, status')
+        .eq('id', parsed.data.managerId)
+        .maybeSingle();
+
+      if (!managerProfile || managerProfile.role !== 'manager' || managerProfile.status !== 'active') {
+        return { ok: false, error: 'Quản lý không hợp lệ.' };
+      }
+      managerId = parsed.data.managerId;
+    } else {
+      managerId = undefined; // rỗng = giữ nguyên manager hiện tại
+    }
+  }
+
+  // 1) Update profile (display_name + manager_id nếu staff có chọn)
+  const supabase = await createSupabaseServerClient();
+  const profileUpdate: Record<string, unknown> = { display_name: parsed.data.displayName };
+  if (managerId !== undefined) {
+    profileUpdate.manager_id = managerId;
+  }
+  const { error: profileUpdateError } = await supabase
+    .from('profiles')
+    .update(profileUpdate)
+    .eq('id', parsed.data.userId);
+
+  if (profileUpdateError) {
+    return { ok: false, error: 'Không thể cập nhật tài khoản: ' + profileUpdateError.message };
+  }
+
+  // 2) Update auth: user_metadata.display_name (đồng bộ) + password nếu có
+  const authUpdate: { user_metadata?: { display_name: string }; password?: string } = {
+    user_metadata: { display_name: parsed.data.displayName },
+  };
+  if (parsed.data.password) {
+    authUpdate.password = parsed.data.password;
+  }
+
+  const { error: authUpdateError } = await admin.auth.admin.updateUserById(
+    parsed.data.userId,
+    authUpdate,
+  );
+
+  if (authUpdateError) {
+    return { ok: false, error: 'Đã cập nhật hồ sơ nhưng không thể cập nhật tài khoản: ' + authUpdateError.message };
   }
 
   revalidatePath('/admin');

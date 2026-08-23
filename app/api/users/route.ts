@@ -22,18 +22,22 @@ export async function GET() {
 
     const [usersResult, profilesResult] = await Promise.all([
       admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
-      supabase.from('profiles').select('*, manager:profiles!profiles_manager_id_fkey(id, display_name)'),
+      supabase.from('profiles').select('id, role, manager_id, display_name, status'),
     ]);
 
     if (usersResult.error) throw new Error(usersResult.error.message);
     if (profilesResult.error) throw new Error(profilesResult.error.message);
 
     const emailById = new Map(usersResult.data.users.map((u) => [u.id, u.email ?? '']));
+    const allProfiles = profilesResult.data ?? [];
+    // Map manager_id → display_name (tránh self-join profiles→profiles không được PostgREST hỗ trợ)
+    const managerNameById = new Map(allProfiles.filter((p) => p.role === 'manager').map((p) => [p.id, p.display_name]));
 
-    const rows = (profilesResult.data ?? []).map((profile) =>
+    const rows = allProfiles.map((profile) =>
       normalizeUserRow({
         ...profile,
         email: emailById.get(String(profile.id)) ?? '',
+        manager_name: profile.manager_id ? managerNameById.get(profile.manager_id) ?? null : null,
       } as Record<string, unknown>),
     );
 

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createUserSchema, normalizeUserRow } from '@/features/admin/types';
+import { createUserSchema, normalizeUserRow, updateUserSchema } from '@/features/admin/types';
 
 describe('createUserSchema', () => {
   const base = {
     email: 'staff1@metub.vn',
     password: 'staff123',
+    displayName: 'Ngọc (Staff 1)',
     role: 'staff',
     managerId: '22222222-2222-2222-2222-222222222222',
   };
@@ -42,16 +43,76 @@ describe('createUserSchema', () => {
   it('từ chối role không nằm trong enum', () => {
     expect(createUserSchema.safeParse({ ...base, role: 'superadmin' }).success).toBe(false);
   });
+
+  it('từ chối displayName trống', () => {
+    expect(createUserSchema.safeParse({ ...base, displayName: '' }).success).toBe(false);
+    expect(createUserSchema.safeParse({ ...base, displayName: '   ' }).success).toBe(false);
+  });
+
+  it('trim displayName', () => {
+    const result = createUserSchema.safeParse({ ...base, displayName: '  Ngọc  ' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.displayName).toBe('Ngọc');
+  });
 });
 
-describe('normalizeUserRow', () => {
-  it('map raw → UserRow kèm managerName từ relation', () => {
+describe('updateUserSchema', () => {
+  const base = {
+    userId: '11111111-1111-1111-1111-111111111111',
+    displayName: 'Ngọc (Staff 1)',
+    managerId: '',
+    password: '',
+  };
+
+  it('chấp nhận đủ field hợp lệ (kèm managerId + password)', () => {
+    expect(
+      updateUserSchema.safeParse({
+        ...base,
+        managerId: '22222222-2222-2222-2222-222222222222',
+        password: 'newpass123',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('chấp nhận password rỗng (không đổi pass)', () => {
+    expect(updateUserSchema.safeParse({ ...base, password: '' }).success).toBe(true);
+  });
+
+  it('chấp nhận managerId rỗng (staff bỏ trống → không chuyển manager)', () => {
+    expect(updateUserSchema.safeParse({ ...base, managerId: '' }).success).toBe(true);
+  });
+
+  it('từ chối displayName trống', () => {
+    expect(updateUserSchema.safeParse({ ...base, displayName: '' }).success).toBe(false);
+    expect(updateUserSchema.safeParse({ ...base, displayName: '   ' }).success).toBe(false);
+  });
+
+  it('trim displayName', () => {
+    const result = updateUserSchema.safeParse({ ...base, displayName: '  Ngọc  ' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.displayName).toBe('Ngọc');
+  });
+
+  it('từ chối managerId không phải uuid', () => {
+    expect(updateUserSchema.safeParse({ ...base, managerId: 'not-a-uuid' }).success).toBe(false);
+  });
+
+  it('từ chối password dưới 6 ký tự', () => {
+    expect(updateUserSchema.safeParse({ ...base, password: '12345' }).success).toBe(false);
+  });
+
+  it('từ chối userId không phải uuid', () => {
+    expect(updateUserSchema.safeParse({ ...base, userId: 'abc' }).success).toBe(false);
+  });
+});
+
+describe('normalizeUserRow', () => {  it('map raw → UserRow kèm managerName từ relation', () => {
     const row = normalizeUserRow({
       id: 'u1',
       email: 'staff1@metub.vn',
       role: 'staff',
       manager_id: 'm1',
-      manager: { display_name: 'Quản lý Đội Live' },
+      manager_name: 'Quản lý Đội Live',
       display_name: 'Ngọc (Staff 1)',
       status: 'active',
     });

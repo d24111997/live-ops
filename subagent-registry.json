@@ -27,19 +27,19 @@
       "notes": ""
     },
     "code-reviewer": {
-      "task_id": null,
+      "task_id": "ses_fd5314d36ffeXF3xk73VLhsNFW",
       "role": "code-reviewer",
-      "status": "pending",
-      "round": 0,
-      "last_result": null,
+      "status": "done",
+      "round": 3,
+      "last_result": "pass",
       "notes": ""
     },
     "security-auditor": {
-      "task_id": null,
+      "task_id": "ses_fd53138a1ffeJ1QcZQI7mfL7ml",
       "role": "security-auditor",
-      "status": "pending",
-      "round": 0,
-      "last_result": null,
+      "status": "done",
+      "round": 3,
+      "last_result": "pass",
       "notes": ""
     }
   }
