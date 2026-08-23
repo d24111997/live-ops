@@ -8,6 +8,7 @@ import { canCancel, canComplete, canEditInfo, canEditResult, canStart } from '@/
 import { StatusBadge } from '@/features/sessions/components/status-badge';
 import { ResultPopover } from '@/features/sessions/components/result-popover';
 import { SessionForm } from '@/features/sessions/components/session-form';
+import { Modal } from '@/components/ui/modal';
 import { Table, TBody, TD, TH, THead, TR } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,6 +30,9 @@ interface SessionsTableProps {
 
 type RowAction = 'result' | 'edit' | null;
 
+/** Session đang chờ xác nhận huỷ. */
+type PendingCancel = { id: string; date: string; startTime: string; endTime: string; roomName: string | null } | null;
+
 export function SessionsTable({
   sessions,
   isLoading,
@@ -39,6 +43,7 @@ export function SessionsTable({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [actionFor, setActionFor] = useState<{ id: string; action: RowAction } | null>(null);
+  const [confirmCancel, setConfirmCancel] = useState<PendingCancel>(null);
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: queryKeys.sessions() });
 
@@ -62,11 +67,10 @@ export function SessionsTable({
         return;
       }
       toast('Đã huỷ phiên.');
+      setConfirmCancel(null);
       invalidate();
     },
   });
-
-  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null);
 
   if (isLoading) {
     return (
@@ -90,7 +94,7 @@ export function SessionsTable({
 
   return (
     <div className="relative">
-      <Table>
+      <Table className="min-w-[52rem]">
         <THead>
           <TR>
             <TH>Ngày</TH>
@@ -150,29 +154,21 @@ export function SessionsTable({
                       </Button>
                     ) : null}
                     {canCancel(session.status) ? (
-                      confirmCancelId === session.id ? (
-                        <span className="flex items-center gap-1">
-                          <span className="font-mono text-xs text-grey">Chắc chắn?</span>
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            disabled={cancelMutation.isPending}
-                            onClick={() => {
-                              setConfirmCancelId(null);
-                              cancelMutation.mutate(session.id);
-                            }}
-                          >
-                            Huỷ ✕
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setConfirmCancelId(null)}>
-                            Thôi
-                          </Button>
-                        </span>
-                      ) : (
-                        <Button size="sm" variant="danger" onClick={() => setConfirmCancelId(session.id)}>
-                          Huỷ ✕
-                        </Button>
-                      )
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() =>
+                          setConfirmCancel({
+                            id: session.id,
+                            date: session.date,
+                            startTime: session.startTime,
+                            endTime: session.endTime,
+                            roomName: session.room?.name ?? null,
+                          })
+                        }
+                      >
+                        Huỷ
+                      </Button>
                     ) : null}
                   </div>
                 </TD>
@@ -182,10 +178,9 @@ export function SessionsTable({
         </TBody>
       </Table>
 
-      {/* Popup nhập kết quả / sửa kết quả */}
-      {actionFor?.action === 'result' ? (
-        <div className="absolute right-4 top-0 z-10">
-          {(() => {
+      {/* Modal nhập kết quả / sửa kết quả — ResultPopover tự render Modal */}
+      {actionFor?.action === 'result'
+        ? (() => {
             const session = sessions.find((s) => s.id === actionFor.id);
             if (!session) return null;
             return (
@@ -195,25 +190,58 @@ export function SessionsTable({
                 onClose={() => setActionFor(null)}
               />
             );
-          })()}
-        </div>
-      ) : null}
+          })()
+        : null}
 
-      {/* Popup sửa thông tin */}
-      {actionFor?.action === 'edit' ? (
-        <div className="absolute right-4 top-0 z-10">
-          {(() => {
-            const session = sessions.find((s) => s.id === actionFor.id);
-            if (!session) return null;
-            return (
-              <div className="border border-ink bg-paper p-4 shadow-[4px_4px_0_0_#0a0a0a]">
-                <div className="mb-2 font-mono text-xs font-bold text-ink">SỬA THÔNG TIN PHIÊN</div>
+      {/* Modal sửa thông tin */}
+      <Modal
+        open={actionFor?.action === 'edit'}
+        onClose={() => setActionFor(null)}
+        title="SỬA THÔNG TIN PHIÊN"
+      >
+        {actionFor?.action === 'edit'
+          ? (() => {
+              const session = sessions.find((s) => s.id === actionFor.id);
+              if (!session) return null;
+              return (
                 <SessionForm rooms={rooms} session={session} onDone={() => setActionFor(null)} />
-              </div>
-            );
-          })()}
-        </div>
-      ) : null}
+              );
+            })()
+          : null}
+      </Modal>
+
+      {/* Dialog xác nhận huỷ phiên */}
+      <Modal
+        open={confirmCancel !== null}
+        onClose={() => setConfirmCancel(null)}
+        title="HUỶ PHIÊN LIVE"
+      >
+        {confirmCancel ? (
+          <div className="space-y-4">
+            <p className="font-mono text-sm text-ink">
+              Bạn chắc chắn muốn huỷ phiên{' '}
+              <span className="font-bold">
+                {formatDate(confirmCancel.date)} · {formatTimeRange(confirmCancel.startTime, confirmCancel.endTime)}
+                {confirmCancel.roomName ? ` · ${confirmCancel.roomName}` : ''}
+              </span>
+              ?
+            </p>
+            <p className="font-mono text-xs text-grey">Phiên sẽ chuyển sang trạng thái Đã huỷ và không thể khôi phục.</p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setConfirmCancel(null)}>
+                Thôi
+              </Button>
+              <Button
+                variant="danger"
+                disabled={cancelMutation.isPending}
+                onClick={() => cancelMutation.mutate(confirmCancel.id)}
+              >
+                {cancelMutation.isPending ? 'Đang huỷ...' : 'Huỷ phiên'}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

@@ -1,11 +1,8 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useTransition } from 'react';
 import type { Room } from '@/features/rooms/types';
-import { Input } from '@/components/ui/input';
+import type { DashboardRangeType } from '@/features/dashboard/types';
 import { Select } from '@/components/ui/select';
-
 export interface FilterStaffOption {
   id: string;
   displayName: string;
@@ -14,42 +11,45 @@ export interface FilterStaffOption {
 interface FilterBarProps {
   rooms: Room[];
   staffs: FilterStaffOption[];
+  rangeType: DashboardRangeType;
+  roomId: string;
+  staffId: string;
+  onRangeTypeChange: (value: DashboardRangeType) => void;
+  onRoomIdChange: (value: string) => void;
+  onStaffIdChange: (value: string) => void;
 }
 
-export function FilterBar({ rooms, staffs }: FilterBarProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-
-  const date = searchParams.get('date') ?? '';
-  const roomId = searchParams.get('roomId') ?? '';
-  const staffId = searchParams.get('staffId') ?? '';
-
-  const update = useCallback(
-    (key: string, value: string) => {
-      startTransition(() => {
-        const params = new URLSearchParams(searchParams.toString());
-        if (value) {
-          params.set(key, value);
-        } else {
-          params.delete(key);
-        }
-        const qs = params.toString();
-        router.push(`/dashboard${qs ? `?${qs}` : ''}`);
-      });
-    },
-    [router, searchParams],
-  );
-
+export function FilterBar({
+  rooms,
+  staffs,
+  rangeType,
+  roomId,
+  staffId,
+  onRangeTypeChange,
+  onRoomIdChange,
+  onStaffIdChange,
+}: FilterBarProps) {
   return (
     <div className="flex flex-wrap items-end gap-3 border border-ink bg-ash p-3">
       <div>
-        <label className="mb-1 block font-mono text-xs font-semibold text-ink">Ngày</label>
-        <Input type="date" value={date} onChange={(e) => update('date', e.target.value)} className="w-[10rem]" />
+        <label className="mb-1 block font-mono text-xs font-semibold text-ink">Khoảng thời gian</label>
+        <Select
+          value={rangeType}
+          onChange={(e) => onRangeTypeChange(e.target.value as DashboardRangeType)}
+          className="w-[10rem]"
+        >
+          <option value="all">Tất cả</option>
+          <option value="today">Hôm nay</option>
+          <option value="week">Tuần này</option>
+        </Select>
       </div>
       <div>
         <label className="mb-1 block font-mono text-xs font-semibold text-ink">Phòng</label>
-        <Select value={roomId} onChange={(e) => update('roomId', e.target.value)} className="w-[12rem]">
+        <Select
+          value={roomId}
+          onChange={(e) => onRoomIdChange(e.target.value)}
+          className="w-[12rem]"
+        >
           <option value="">Tất cả phòng</option>
           {rooms.map((room) => (
             <option key={room.id} value={room.id}>
@@ -61,7 +61,11 @@ export function FilterBar({ rooms, staffs }: FilterBarProps) {
       </div>
       <div>
         <label className="mb-1 block font-mono text-xs font-semibold text-ink">Nhân viên</label>
-        <Select value={staffId} onChange={(e) => update('staffId', e.target.value)} className="w-[12rem]">
+        <Select
+          value={staffId}
+          onChange={(e) => onStaffIdChange(e.target.value)}
+          className="w-[12rem]"
+        >
           <option value="">Tất cả nhân viên</option>
           {staffs.map((staff) => (
             <option key={staff.id} value={staff.id}>
@@ -70,7 +74,6 @@ export function FilterBar({ rooms, staffs }: FilterBarProps) {
           ))}
         </Select>
       </div>
-      {isPending ? <span className="pb-1.5 font-mono text-xs text-grey">Đang lọc...</span> : null}
     </div>
   );
 }

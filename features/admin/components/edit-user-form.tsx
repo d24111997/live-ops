@@ -79,9 +79,9 @@ export function EditUserForm({ user, managers, onDone }: EditUserFormProps) {
   });
 
   return (
-    <div className="border border-ink bg-ash p-3">
-      <div className="mb-2 font-mono text-xs font-bold text-ink">SỬA TÀI KHOẢN — {user.email}</div>
-      <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" noValidate>
+    <div className="space-y-3">
+      <div className="font-mono text-xs font-bold text-ink">SỬA TÀI KHOẢN — {user.email}</div>
+      <form onSubmit={onSubmit} className="space-y-3" noValidate>
         <div>
           <label className="mb-1 block font-mono text-xs font-semibold text-ink">Tên hiển thị</label>
           <Input {...register('displayName')} />

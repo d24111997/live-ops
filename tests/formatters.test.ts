@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateLong, formatTime, formatTimeRange, formatVnd } from '@/lib/formatters';
+import { formatDate, formatDateLong, formatNumberInput, formatTime, formatTimeRange, formatVnd } from '@/lib/formatters';
 
 describe('formatVnd', () => {
   it('định dạng số tiền với dấu phân cách nghìn và ký hiệu ₫', () => {
@@ -12,6 +12,20 @@ describe('formatVnd', () => {
 
   it('không hiển thị số lẻ', () => {
     expect(formatVnd(1000000.75)).toBe('1.000.000 ₫');
+  });
+});
+
+describe('formatNumberInput', () => {
+  it('định dạng số với dấu chấm phân cách nghìn, không ký hiệu tiền', () => {
+    expect(formatNumberInput(1234567)).toBe('1.234.567');
+  });
+
+  it('định dạng 0 thành "0"', () => {
+    expect(formatNumberInput(0)).toBe('0');
+  });
+
+  it('không hiển thị số lẻ', () => {
+    expect(formatNumberInput(1000000.75)).toBe('1.000.000');
   });
 });
 

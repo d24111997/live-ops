@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export interface SessionFilter {
   date?: string;
+  dateFrom?: string;
+  dateTo?: string;
   roomId?: string;
   staffId?: string;
 }
@@ -25,6 +27,8 @@ export async function fetchSessions(filter: SessionFilter = {}): Promise<Session
     .order('start_time', { ascending: true });
 
   if (filter.date) query = query.eq('date', filter.date);
+  if (filter.dateFrom) query = query.gte('date', filter.dateFrom);
+  if (filter.dateTo) query = query.lte('date', filter.dateTo);
   if (filter.roomId) query = query.eq('room_id', filter.roomId);
   if (filter.staffId) query = query.eq('staff_id', filter.staffId);
 

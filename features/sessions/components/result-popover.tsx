@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { useTransition } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
@@ -9,9 +9,10 @@ import type { Session } from '@/features/sessions/types';
 import { completeSession, updateSessionResult } from '@/features/sessions/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Popover } from '@/components/ui/popover';
+import { Modal } from '@/components/ui/modal';
 import { useToast } from '@/components/ui/toast';
 import { queryKeys } from '@/lib/query-keys';
+import { formatNumberInput } from '@/lib/formatters';
 
 type ResultFormValues = { revenue: string; orders: string };
 
@@ -39,7 +40,7 @@ export function ResultPopover({ session, mode, onClose }: ResultPopoverProps) {
   const [isPending, startTransition] = useTransition();
 
   const {
-    register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<ResultFormValues>({
@@ -73,20 +74,51 @@ export function ResultPopover({ session, mode, onClose }: ResultPopoverProps) {
     startTransition(() => mutation.mutate(values));
   });
 
+  /** Format số theo kiểu Việt khi hiển thị: chỉ giữ chữ số + dấu chấm phân cách nghìn. */
+  const formatDisplay = (raw: string): string => {
+    const digits = raw.replace(/\D/g, '');
+    return digits ? formatNumberInput(Number(digits)) : '';
+  };
+
   return (
-    <Popover className="w-[16rem]">
-      <div className="mb-2 font-mono text-xs font-bold text-ink">
-        {mode === 'complete' ? 'NHẬP KẾT QUẢ + HOÀN THÀNH' : 'SỬA KẾT QUẢ'}
-      </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={mode === 'complete' ? 'NHẬP KẾT QUẢ + HOÀN THÀNH' : 'SỬA KẾT QUẢ'}
+    >
       <form onSubmit={onSubmit} className="space-y-3" noValidate>
         <div>
           <label className="mb-1 block font-mono text-xs font-semibold text-ink">Doanh thu (₫)</label>
-          <Input type="number" min={0} placeholder="0" {...register('revenue')} />
+          <Controller
+            name="revenue"
+            control={control}
+            render={({ field }) => (
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={formatDisplay(field.value)}
+                onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
+              />
+            )}
+          />
           {errors.revenue ? <p className="mt-1 font-mono text-xs text-ink">{errors.revenue.message}</p> : null}
         </div>
         <div>
           <label className="mb-1 block font-mono text-xs font-semibold text-ink">Số đơn</label>
-          <Input type="number" min={0} step={1} placeholder="0" {...register('orders')} />
+          <Controller
+            name="orders"
+            control={control}
+            render={({ field }) => (
+              <Input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={formatDisplay(field.value)}
+                onChange={(e) => field.onChange(e.target.value.replace(/\D/g, ''))}
+              />
+            )}
+          />
           {errors.orders ? <p className="mt-1 font-mono text-xs text-ink">{errors.orders.message}</p> : null}
         </div>
         <div className="flex gap-2">
@@ -98,6 +130,6 @@ export function ResultPopover({ session, mode, onClose }: ResultPopoverProps) {
           </Button>
         </div>
       </form>
-    </Popover>
+    </Modal>
   );
 }

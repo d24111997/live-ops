@@ -40,7 +40,7 @@ const createUserFormSchema = z
     }
   });
 
-export function CreateUserForm({ managers }: { managers: UserRow[] }) {
+export function CreateUserForm({ managers, onDone }: { managers: UserRow[]; onDone?: () => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [isPending, startTransition] = useTransition();
@@ -75,6 +75,7 @@ export function CreateUserForm({ managers }: { managers: UserRow[] }) {
       toast('Đã tạo tài khoản mới.');
       reset();
       queryClient.invalidateQueries({ queryKey: queryKeys.users() });
+      onDone?.();
     },
   });
 

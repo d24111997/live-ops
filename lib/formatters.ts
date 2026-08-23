@@ -14,6 +14,11 @@ export function formatVnd(n: number): string {
   return VND_FORMATTER.format(Math.floor(n)).replace(/\u00a0/g, ' ');
 }
 
+/** '1234567' → '1.234.567' (chỉ dấu phân cách nghìn, không ký hiệu — dùng cho input) */
+export function formatNumberInput(n: number): string {
+  return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.floor(n));
+}
+
 /** '2026-08-23' | Date → '23/08/2026' */
 export function formatDate(d: string | Date): string {
   const date = typeof d === 'string' ? new Date(`${d}T00:00:00`) : d;

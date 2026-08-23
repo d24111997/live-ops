@@ -1,30 +1,31 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { useDashboard } from '@/features/dashboard/queries';
 import { useRooms } from '@/features/rooms/queries';
-import { TodaySummary } from '@/features/dashboard/components/today-summary';
+import { SummaryBox } from '@/features/dashboard/components/today-summary';
 import { FilterBar, type FilterStaffOption } from '@/features/dashboard/components/filter-bar';
-import { TeamSessionsTable, DashboardTableFooter } from '@/features/dashboard/components/team-sessions-table';
+import { TeamSessionsTable } from '@/features/dashboard/components/team-sessions-table';
 import { Spinner } from '@/components/ui/spinner';
+import type { DashboardRangeType } from '@/features/dashboard/types';
 
 export function DashboardPageView() {
-  const searchParams = useSearchParams();
-  const filters = {
-    date: searchParams.get('date') ?? undefined,
-    roomId: searchParams.get('roomId') ?? undefined,
-    staffId: searchParams.get('staffId') ?? undefined,
-  };
+  // Filter trạng thái local — không đổi URL, không roundtrip (giống prj 20).
+  const [rangeType, setRangeType] = useState<DashboardRangeType>('today');
+  const [roomId, setRoomId] = useState('');
+  const [staffId, setStaffId] = useState('');
 
-  const dashboardQuery = useDashboard(filters);
+  const dashboardQuery = useDashboard({ rangeType, roomId, staffId });
   const roomsQuery = useRooms();
 
-  const staffs: FilterStaffOption[] = (dashboardQuery.data?.sessions ?? [])
-    .map((s) => s.staff)
-    .filter((s): s is NonNullable<typeof s> => Boolean(s))
-    .filter((s, i, arr) => arr.findIndex((x) => x.id === s.id) === i);
+  // Danh sách staff cho filter — lấy từ API (toàn team), không derive từ sessions đã lọc.
+  const staffs: FilterStaffOption[] = (dashboardQuery.data?.staffs ?? []).map((s) => ({
+    id: s.id,
+    displayName: s.displayName,
+  }));
 
-  if (dashboardQuery.isLoading) {
+  // Chỉ hiện loading khi CHƯA có dữ liệu nào (lần đầu). Đổi filter → giữ data cũ (keepPreviousData).
+  if (dashboardQuery.isLoading && !dashboardQuery.data) {
     return (
       <div className="border border-ink p-4">
         <Spinner />
@@ -48,15 +49,23 @@ export function DashboardPageView() {
 
   return (
     <div className="space-y-4">
-      <TodaySummary today={data.today} />
-      <FilterBar rooms={roomsQuery.data ?? []} staffs={staffs} />
+      <FilterBar
+        rooms={roomsQuery.data ?? []}
+        staffs={staffs}
+        rangeType={rangeType}
+        roomId={roomId}
+        staffId={staffId}
+        onRangeTypeChange={setRangeType}
+        onRoomIdChange={setRoomId}
+        onStaffIdChange={setStaffId}
+      />
+      <SummaryBox summary={data.summary} rangeType={rangeType} />
       <div className="space-y-2">
         <TeamSessionsTable
           sessions={data.sessions}
           isLoading={false}
           isError={false}
         />
-        <DashboardTableFooter />
       </div>
     </div>
   );

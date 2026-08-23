@@ -1,7 +1,10 @@
 import type { Session } from '@/features/sessions/types';
 
+export type DashboardRangeType = 'all' | 'today' | 'week';
+
 export interface DashboardFilters {
-  date?: string;
+  /** Preset khoảng thời gian — nếu thiếu mặc định 'today'. */
+  rangeType?: DashboardRangeType;
   roomId?: string;
   staffId?: string;
 }
@@ -14,15 +17,22 @@ export interface TodaySummary {
   scheduledCount: number;
 }
 
-export interface DashboardData {
-  sessions: Session[];
-  today: TodaySummary;
+export interface DashboardStaff {
+  id: string;
+  displayName: string;
 }
 
-/** Tính summary hôm nay (chỉ các session COMPLETED + đếm live/scheduled). */
-export function computeTodaySummary(
+export interface DashboardData {
+  sessions: Session[];
+  summary: TodaySummary;
+  /** Toàn bộ staff thuộc team manager (cho filter Nhân viên). */
+  staffs: DashboardStaff[];
+}
+
+/** Tính summary theo khoảng ngày (dateFrom <= date <= dateTo). Chỉ completed đóng góp doanh thu/đơn; live/scheduled đếm trong range. */
+export function computeSummary(
   sessions: Session[],
-  today: string,
+  range: { dateFrom: string; dateTo: string },
 ): TodaySummary {
   let completedRevenue = 0;
   let completedOrders = 0;
@@ -31,15 +41,14 @@ export function computeTodaySummary(
   let scheduledCount = 0;
 
   for (const s of sessions) {
-    if (s.status === 'completed' && s.date === today) {
+    if (s.date < range.dateFrom || s.date > range.dateTo) continue;
+    if (s.status === 'completed') {
       completedRevenue += s.revenue;
       completedOrders += s.orders;
       completedCount += 1;
     }
-    if (s.date === today) {
-      if (s.status === 'live') liveCount += 1;
-      if (s.status === 'scheduled') scheduledCount += 1;
-    }
+    if (s.status === 'live') liveCount += 1;
+    if (s.status === 'scheduled') scheduledCount += 1;
   }
 
   return { completedRevenue, completedOrders, completedCount, liveCount, scheduledCount };

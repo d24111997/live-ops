@@ -6,7 +6,7 @@ export default async function DashboardPage() {
   await requirePageUser(['manager']);
   return (
     <>
-      <PageHeader title="Tổng quan" description="Tổng hợp phiên live toàn đội" />
+      <PageHeader title="Tổng quan" />
       <DashboardPageView />
     </>
   );

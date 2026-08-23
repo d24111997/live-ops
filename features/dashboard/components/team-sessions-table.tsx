@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Spinner } from '@/components/ui/spinner';
 import { formatDate, formatTimeRange, formatVnd } from '@/lib/formatters';
 import { cn } from '@/lib/utils';
-import Link from 'next/link';
 
 export function TeamSessionsTable({
   sessions,
@@ -17,8 +16,7 @@ export function TeamSessionsTable({
   sessions: Session[];
   isLoading: boolean;
   isError: boolean;
-}) {
-  if (isLoading) {
+}) {  if (isLoading) {
     return (
       <div className="border border-ink p-4">
         <Spinner />
@@ -39,7 +37,7 @@ export function TeamSessionsTable({
   }
 
   return (
-    <Table>
+    <Table className="min-w-[46rem]">
       <THead>
         <TR>
           <TH>Ngày</TH>
@@ -75,16 +73,5 @@ export function TeamSessionsTable({
         })}
       </TBody>
     </Table>
-  );
-}
-
-export function DashboardTableFooter() {
-  return (
-    <p className="font-mono text-xs text-grey">
-      Muốn thao tác phiên (bắt đầu / kết quả / huỷ)?{' '}
-      <Link href="/sessions" className="text-ink underline">
-        Mở trang Phiên live →
-      </Link>
-    </p>
   );
 }

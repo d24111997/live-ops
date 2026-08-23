@@ -135,9 +135,19 @@ create policy profiles_select_team_members on public.profiles for select using (
 
 -- RLS policies: rooms
 -- manager: toàn quyền room mình; staff: đọc room của manager mình (form tạo session + join tên room)
-create policy rooms_select_manager on public.rooms for select using (manager_id = auth.uid());
+-- Bổ sung (edge case chuyển manager): staff đọc được room mình có session; manager đọc được room mà staff team mình có session
+-- (kể cả room thuộc manager khác — session cũ giữ room_id của team cũ, join hiển thị tên phòng phải chạy được).
+-- RLS của bảng sessions áp dụng cho subquery → không phơi room ngoài phạm vi session của team.
+create policy rooms_select_manager on public.rooms for select using (
+  manager_id = auth.uid()
+  or exists (select 1 from public.sessions s
+             where s.room_id = rooms.id
+               and exists (select 1 from public.profiles p
+                           where p.id = s.staff_id and p.manager_id = auth.uid()))
+);
 create policy rooms_select_staff    on public.rooms for select using (
   exists (select 1 from public.profiles p where p.id = auth.uid() and p.manager_id = rooms.manager_id and p.status = 'active')
+  or exists (select 1 from public.sessions s where s.staff_id = auth.uid() and s.room_id = rooms.id)
 );
 create policy rooms_insert_manager   on public.rooms for insert with check (manager_id = auth.uid());
 create policy rooms_update_manager   on public.rooms for update using (manager_id = auth.uid()) with check (manager_id = auth.uid());

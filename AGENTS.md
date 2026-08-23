@@ -72,3 +72,5 @@ pnpm build        # 4. Build
    - KHÔNG self-join bảng qua PostgREST (lỗi 500) — query riêng + map bằng Map.
    - Update policy RLS phải có `using` + `with check`.
    - Disabled user bị chặn: loginAction + guards + DB trigger.
+6. **🔴 KHÔNG BAO GIỜ tự start FE process (dev server, build watch, v.v.) nếu chưa được user cho phép.** Chạy verify (typecheck/lint/test/build) là OK — chỉ cấm start process dài hạn chặn terminal. Muốn chạy `pnpm dev` → phải hỏi user trước.
+7. **🔴 KHÔNG BAO GIỜ dùng git để commit, push, hoặc bất kỳ thao tác ghi nào lên git** (commit/push/merge/rebase/reset --hard/...). Chỉ được đọc (status/diff/log). Mọi thay đổi code được lưu ở filesystem; việc commit/push do USER tự làm.
