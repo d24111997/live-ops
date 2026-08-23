@@ -9,6 +9,7 @@ import type { UserRow } from '@/features/admin/types';
 import { updateUserAction } from '@/features/admin/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Select } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { queryKeys } from '@/lib/query-keys';
@@ -103,7 +104,7 @@ export function EditUserForm({ user, managers, onDone }: EditUserFormProps) {
         ) : null}
         <div>
           <label className="mb-1 block font-mono text-xs font-semibold text-ink">Mật khẩu mới</label>
-          <Input type="password" placeholder="Để trống nếu không đổi" {...register('password')} />
+          <PasswordInput placeholder="Để trống nếu không đổi" {...register('password')} />
           {errors.password ? <p className="mt-1 font-mono text-xs text-ink">{errors.password.message}</p> : null}
         </div>
         <div className="flex items-end gap-2">

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { loginAction } from '@/features/auth/actions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 
 const loginFormSchema = z.object({
   email: z.string().trim().toLowerCase().email('Email không hợp lệ.'),
@@ -54,7 +55,7 @@ export function LoginForm() {
         <label htmlFor="password" className="mb-1 block font-mono text-xs font-semibold text-ink">
           Mật khẩu
         </label>
-        <Input id="password" type="password" autoComplete="current-password" {...register('password')} />
+        <PasswordInput id="password" autoComplete="current-password" {...register('password')} />
         {errors.password ? <p className="mt-1 font-mono text-xs text-ink">{errors.password.message}</p> : null}
       </div>
       {errors.root ? <p className="font-mono text-xs text-ink">✕ {errors.root.message}</p> : null}
